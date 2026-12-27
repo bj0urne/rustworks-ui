@@ -118,3 +118,8 @@ Every function has a comment above it that says what it does, why it's there and
 | `examples/hello.cpp` | The smallest program with the interface in it |
 | `examples/demo.cpp` | Shows the page with every control |
 | `assets/ui/` | What it looks like: letters, icons, buttons (`.png`), and `ui.def`, which says where each one is |
+
+## License
+
+[MIT](LICENSE): use it for anything, also in programs that you sell. Just keep the text of
+the license with it. This goes for the code and for the pictures in `assets/ui/`.
