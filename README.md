@@ -1,7 +1,6 @@
 # Rustworks UI
 
-A standalone GUI library with the look of 90s software, for any program written in C++17:
-tools, editors, games, or a retro web browser. Pixel-art windows, buttons, lists, trees, tables,
+A standalone GUI library with the look of 90s software, for any program written in C++17. Pixel-art 90s themed window, buttons, lists, trees, tables,
 menus, tabs, dialogs, sliders, color pickers and text fields, ready to use.
 
 ![The page with every control](demo.png)
