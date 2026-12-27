@@ -1,0 +1,7 @@
+# Text is kept with the same line endings everywhere. Git finds out by itself what is
+# text, but these certainly aren't:
+* text=auto eol=lf
+*.png binary
+*.glb binary
+*.wav binary
+*.pdf binary

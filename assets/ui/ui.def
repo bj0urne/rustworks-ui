@@ -1,0 +1,178 @@
+// ui.def: names for the pictures in this folder, and the colors of the text.
+//
+// The editor's interface is drawn with these files, so you can repaint all of it:
+//   font.png, font_bold.png   the letters, 16 in a row, starting with the space. White: the
+//                             game colors them. How wide a letter is follows from its pixels.
+//   icons.png                 16 x 16 pixels each
+//   skin.png                  buttons, fields and panels
+//
+// A piece is stretched to any size. Its corners never are: the last four numbers say how
+// many pixels at the left, top, right and bottom belong to them.
+
+// icon NAME COLUMN ROW
+icon select     0 0
+icon move       1 0
+icon size       2 0
+icon rotate     3 0
+icon nodes      4 0
+icon cut        5 0
+icon box        6 0
+icon entity     7 0
+icon paint      0 1
+icon text       1 1
+icon decal      2 1
+icon new        3 1
+icon open       4 1
+icon save       5 1
+icon undo       6 1
+icon redo       7 1
+icon play       0 2
+icon t_crate    1 2
+icon t_door     2 2
+icon t_button   3 2
+icon t_light    4 2
+icon t_man      5 2
+icon t_item     6 2
+icon t_wall     7 2
+icon t_sound    0 3
+icon t_player   1 3
+icon x          2 3
+icon plus       3 3
+icon minus      4 3
+icon down       5 3
+icon right      6 3
+icon find       7 3
+icon globe      0 4
+icon camera     1 4
+icon mascot     2 4
+icon tick       3 4
+icon warn       4 4
+icon copy       5 4
+icon trash      6 4
+icon point      3 5
+// The buttons of the window. They're white, because the program colors them.
+icon win_min    4 5
+icon win_max    5 5
+icon win_restore 6 5
+icon win_close  7 5
+icon cur_arrow  7 4
+icon cur_text   0 5
+icon cur_ew     1 5
+icon cur_ns     2 5
+// the tools of the texture editor
+icon pencil     0 6
+icon eraser     1 6
+icon line       2 6
+icon rectangle  3 6
+icon ellipse    4 6
+icon fill       5 6
+icon picker     6 6
+icon dirt       7 6
+icon up         0 7
+icon left       1 7
+icon pause      2 7
+icon first      3 7
+icon fit        4 7
+icon grid       5 7
+icon play_here  0 8
+// The small ones for the lists. They're at most 10 pixels high, so that they don't touch.
+icon t_ladder   1 8
+icon t_fan      2 8
+icon t_text     3 8
+icon t_picture  4 8
+icon t_spot     5 8
+icon t_sun      6 8
+icon t_switch   7 8
+icon t_glass    0 9
+icon t_zone     1 9
+icon t_danger   2 9
+icon t_teleport 3 9
+icon t_exit     4 9
+icon t_start    5 9
+icon t_relay    6 9
+icon t_counter  7 9
+icon t_timer    0 10
+icon t_message  1 10
+icon t_spark    2 10
+icon t_drop     3 10
+icon t_model    4 10
+icon t_gun      5 10
+icon t_ammo     6 10
+icon t_armor    7 10
+icon t_map      0 11
+// the red cross of panels and tabs, and the same below the mouse
+icon close      1 11
+icon close_hot  2 11
+
+// piece NAME X Y  WIDTH HEIGHT   LEFT TOP RIGHT BOTTOM
+piece white           0   0   4  4   0 0 0 0
+piece button         32   0  16 16   3 4 3 5
+piece button_hot     64   0  16 16   3 4 3 5
+// (pressed: the same button 2 pixels lower, so its first 2 rows are empty)
+piece button_down    96   0  16 16   3 5 3 4
+piece button_on     128   0  16 16   3 5 3 4
+piece button_off    160   0  16 16   3 4 3 5
+piece main          192   0  16 16   3 4 3 5
+piece main_hot      224   0  16 16   3 4 3 5
+piece field           0  32  16 16   3 3 3 3
+piece field_on       32  32  16 16   3 3 3 3
+piece field_off      64  32  16 16   3 3 3 3
+piece check          96  32  12 12   3 3 3 3
+piece check_on      128  32  12 12   3 3 3 3
+piece radio         160  32  12 12   0 0 0 0
+piece radio_on      192  32  12 12   0 0 0 0
+piece panel         224  32  24 24   4 14 4 4
+piece box             0  64  16 16   3 3 3 3
+piece strip          32  64  16 16   3 3 3 3
+piece list           64  64  16 16   3 3 3 3
+piece popup          96  64  16 16   3 3 5 5
+piece tab           128  64  16 16   3 3 3 1
+piece tab_hot       160  64  16 16   3 3 3 1
+piece tab_on        192  64  16 16   3 3 3 1
+piece row_on        224  64   8 12   1 2 1 2
+piece row_hot         0  96   8 12   1 1 1 1
+piece track          32  96  10 16   3 3 3 3
+piece thumb          64  96  10 16   3 3 3 3
+piece thumb_hot      96  96  10 16   3 3 3 3
+piece groove        128  96  16  6   3 2 3 2
+piece groove_on     160  96  16  6   3 2 3 2
+piece knob          192  96  10 16   3 4 3 5
+piece tip           224  96  16 16   3 3 3 3
+piece tag             0 128  14 16   3 3 2 3
+piece ring           32 128  16 16   4 4 4 4
+piece rivet          64 128   3  3   0 0 0 0
+piece ground         96 128  16 16   0 0 0 0
+piece menubar       128 128   8 16   0 0 0 2
+piece status        160 128   8 17   0 2 0 0
+// The title bar of the window (_off: another window is in front). Its buttons are the normal
+// ones above, except these: a red one for closing, and pale ones if it's not in front.
+piece titlebar      176 128  16 20   5 5 5 5
+piece titlebar_off  196 128  16 20   5 5 5 5
+piece win_close_hot 216 128  10 16   3 4 3 5
+piece win_close_down 228 128 10 16   3 5 3 3
+piece win_off       240 128  10 16   3 4 3 5
+
+// The big keys of the tools. Their front is 4 pixels high, and it's drawn as part of the key.
+// Pressed (_down, _on), only 1 pixel of it is left, and the program moves the key down.
+piece key             0 160  16 16   3 3 3 7
+piece key_hot        32 160  16 16   3 3 3 7
+piece key_off        64 160  16 16   3 3 3 7
+piece key_down       96 160  16 16   3 3 3 4
+piece key_on        128 160  16 16   3 3 3 4
+// a small button that can't be pressed right now, but stands in a row with others
+piece button_dim    160 160  16 16   3 4 3 5
+
+// color NAME RED GREEN BLUE
+color text      36  26  32
+color soft      92  74  66
+color off      146 137 124
+color light    255 250 236
+color pale     226 218 190
+color heading  146  62  26
+color accent   255 186  96
+color mark     186  86  32
+color line     164 155 142
+color green    104 142 122
+color x        196  52  44
+color y         70 158  82
+color z         84 128 196
