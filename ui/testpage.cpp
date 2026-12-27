@@ -3,8 +3,11 @@
 // =============================================================================
 #include "testpage.h"
 
-#include "engine/png.h"
+#include "png.h"
 #include "ui.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
 
 #include <algorithm>
 #include <chrono>
@@ -26,20 +29,16 @@ struct Picture {
 };
 
 // -----------------------------------------------------------------------------
-// loadPictures: reads the first few textures of assets/textures/
+// loadPictures: reads the pictures in a folder, to have something to show
 //
-// How: like the level does, with smaller copies of each ("mips"). Without them, a
+// How: with smaller copies of each ("mips"). Without them, a
 // small picture of a big texture would flicker, because most pixels are skipped.
 // Every pixel of a copy is the average of four.
 // -----------------------------------------------------------------------------
-std::vector<Picture> loadPictures(Renderer& renderer) {
+std::vector<Picture> loadPictures(UiCanvas& canvas, const std::string& folder) {
     namespace fs = std::filesystem;
     std::vector<Picture> out;
     std::error_code wrong;
-    fs::path folder = "assets/textures";
-#ifdef RUSTWORKS_SOURCE_DIR
-    if (!fs::is_directory(folder, wrong)) folder = fs::path(RUSTWORKS_SOURCE_DIR) / folder;
-#endif
     std::vector<fs::path> files;
     for (const auto& e : fs::directory_iterator(folder, wrong))
         if (e.path().extension() == ".png") files.push_back(e.path());
@@ -47,9 +46,9 @@ std::vector<Picture> loadPictures(Renderer& renderer) {
     for (const fs::path& file : files) {
         std::ifstream f(file, std::ios::binary);
         const std::vector<char> data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-        PngImage p;
+        uipng::PngImage p;
         std::string error;
-        if (!decodePng(reinterpret_cast<const uint8_t*>(data.data()), data.size(), p, error)) continue;
+        if (!uipng::decodePng(reinterpret_cast<const uint8_t*>(data.data()), data.size(), p, error)) continue;
         std::vector<std::vector<uint32_t>> mips(1);
         for (size_t i = 0; i < p.rgba.size(); i += 4)
             mips[0].push_back(p.rgba[i] | (uint32_t(p.rgba[i + 1]) << 8) | (uint32_t(p.rgba[i + 2]) << 16) | (uint32_t(p.rgba[i + 3]) << 24));
@@ -71,7 +70,7 @@ std::vector<Picture> loadPictures(Renderer& renderer) {
             w /= 2;
             h /= 2;
         }
-        out.push_back({file.stem().string(), renderer.createTexture(p.w, p.h, mips), p.w, p.h});
+        out.push_back({file.stem().string(), canvas.createTexture(p.w, p.h, mips, false), p.w, p.h});
     }
     return out;
 }
@@ -213,7 +212,7 @@ void Page::menus() {
         ui.endMenu();
     }
     ui.endMenuBar();
-    const std::string title = "Rustworks  -  test page";
+    const std::string title = "Rustworks UI  -  test page";
     const int x = ui.width() - ui.skin().textWidth(title) - 8;
     ui.painter().icon("mascot", x - 19, -1);
     ui.painter().text(x, 2, title, ui.skin().color("soft"));
@@ -522,7 +521,7 @@ void Page::dialogs() {
         ui.endDialog();
     }
     if (ui.beginDialog("about", "About this page", 260)) {
-        ui.paragraph("This is the new interface of Rustworks. Everything you see comes from the pictures in "
+        ui.paragraph("This page shows every control of Rustworks UI. Everything you see comes from the pictures in "
                      "assets/ui. Repaint them, press F5, and look at the result.\n\nTab and Shift+Tab go from control to control, "
                      "the arrows change values, and Enter or space presses a button.");
         ui.space(4);
@@ -745,31 +744,24 @@ bool Script::frame(std::string& shot) {
 // -----------------------------------------------------------------------------
 // runUiTestPage: the test page's own main loop
 //
-// Why its own: nothing of the game is needed here, no level and no sound. So it
-// starts at once, and nothing in the game or in the old editor can be affected.
+// Why its own: the page needs nothing of the program that shows it, except for a window, a
+// canvas and somebody who puts the finished picture on the screen (`show`).
 // -----------------------------------------------------------------------------
-int runUiTestPage(GLFWwindow* window, Renderer& renderer, const std::string& script) {
+int runUiTestPage(GLFWwindow* window, UiCanvas& canvas, const std::string& script, const std::string& pictureFolder, const UiShow& show) {
     Ui ui;
     std::string error;
-    if (!ui.init(renderer, window, error)) {
+    if (!ui.init(canvas, window, error)) {
         std::fprintf(stderr, "Fatal: %s\n", error.c_str());
-        renderer.shutdown();
         return 1;
     }
     {
-        const std::vector<Picture> pictures = loadPictures(renderer);
+        const std::vector<Picture> pictures = loadPictures(canvas, pictureFolder);
         auto page = std::make_unique<Page>(ui, pictures);
         Script robot(script, window, ui, page);
         const bool scripted = !script.empty();
-        glfwSetWindowTitle(window, "Rustworks  -  test page of the user interface");
-        glfwSetWindowUserPointer(window, &ui);
+        glfwSetWindowTitle(window, "Rustworks UI  -  test page");
         if (!scripted) {
-            static const auto to = [](GLFWwindow* w) { return static_cast<Ui*>(glfwGetWindowUserPointer(w)); };
-            glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int, int action, int mods) { to(w)->onKey(key, action, mods); });
-            glfwSetCharCallback(window, [](GLFWwindow* w, unsigned letter) { to(w)->onLetter(letter); });
-            glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int b, int action, int) { to(w)->onMouseButton(b, action == GLFW_PRESS); });
-            glfwSetScrollCallback(window, [](GLFWwindow* w, double, double y) { to(w)->onScroll(y); });
-            glfwSetWindowFocusCallback(window, [](GLFWwindow* w, int on) { if (!on) to(w)->onFocusLost(); });
+            ui.listen();
         } else {
             glfwSetKeyCallback(window, nullptr);
             glfwSetCharCallback(window, nullptr);
@@ -790,13 +782,6 @@ int runUiTestPage(GLFWwindow* window, Renderer& renderer, const std::string& scr
             if (scripted) {
                 dt = 1.0f / 60.0f;
                 if (!robot.frame(shot)) break;
-            } else {
-                // The window and the picture can have different sizes (Retina displays).
-                double x, y;
-                int ww = 1, wh = 1;
-                glfwGetCursorPos(window, &x, &y);
-                glfwGetWindowSize(window, &ww, &wh);
-                ui.onMouseMove(x * renderer.width() / std::max(1, ww), y * renderer.height() / std::max(1, wh));
             }
             ui.beginFrame(dt);
             // Below this size, the panels would have no room left between them.
@@ -807,13 +792,9 @@ int runUiTestPage(GLFWwindow* window, Renderer& renderer, const std::string& scr
             page->frame(dt, fps);
             ui.endFrame();
             if (page->reset) page = std::make_unique<Page>(ui, pictures);
-            if (renderer.beginFrame(nullptr)) {
-                ui.draw();
-                renderer.endFrame(shot);
-            }
+            show([&] { ui.draw(); }, shot);
         }
     }
     ui.shutdown();
-    renderer.shutdown();
     return 0;
 }

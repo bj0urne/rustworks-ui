@@ -10,10 +10,18 @@
 // =============================================================================
 #include "ui.h"
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+
+// -----------------------------------------------------------------------------
+// clampf: keeps a number between two others
+// -----------------------------------------------------------------------------
+static float clampf(float v, float lo, float hi) { return std::max(lo, std::min(hi, v)); }
 
 namespace {
 // -----------------------------------------------------------------------------
@@ -372,7 +380,7 @@ bool Ui::slider(const std::string& name, float& value, float lo, float hi, float
     const uint32_t tint = disabled_ ? 0x80FFFFFFu : 0xFFFFFFFFu;
     painter_.piece("groove", {r.x, r.y + (H - 6) / 2, travel + 10, 6}, tint);
     if (x > r.x + 2) painter_.piece("groove_on", {r.x, r.y + (H - 6) / 2, x - r.x + 6, 6}, tint);
-    painter_.piece("knob", {x, r.y + 1, 10, H - 2}, t.hover && !t.held ? packColor(1, 0.96f, 0.86f, 1) : tint);
+    painter_.piece("knob", {x, r.y + 1, 10, H - 2}, t.hover && !t.held ? uiColor(1, 0.96f, 0.86f, 1) : tint);
     const std::string s = numberText(value, decimals);
     painter_.text(r.right() - skin_.textWidth(s), r.y + TEXT, s, ink());
     focusRing(id, r);
@@ -550,7 +558,7 @@ bool Ui::color(const std::string& name, uint8_t rgb[3]) {
     const UiTouch t = control(id, r);
     remember(shown(name), r);
     if (t.clicked) pushPopup(id, r, Side::Below);
-    const auto packed = [&] { return packColor(float(rgb[0]) / 255, float(rgb[1]) / 255, float(rgb[2]) / 255, 1); };
+    const auto packed = [&] { return uiColor(float(rgb[0]) / 255, float(rgb[1]) / 255, float(rgb[2]) / 255, 1); };
     const uint32_t before = packed();
     bool done = false;  // (the controls in the picker have their own "settled")
     painter_.piece(t.hover ? "field_on" : "field", r);
@@ -573,7 +581,7 @@ bool Ui::color(const std::string& name, uint8_t rgb[3]) {
 // like everything here, but you can choose any color in between.
 // -----------------------------------------------------------------------------
 bool Ui::mixer(const std::string& name, uint8_t rgb[3]) {
-    const auto packed = [&] { return packColor(float(rgb[0]) / 255, float(rgb[1]) / 255, float(rgb[2]) / 255, 1); };
+    const auto packed = [&] { return uiColor(float(rgb[0]) / 255, float(rgb[1]) / 255, float(rgb[2]) / 255, 1); };
     const uint32_t before = packed();
     bool done = false;  // (its controls have their own "settled")
     Memory& m = memory_[idOf(name)];
@@ -595,12 +603,12 @@ bool Ui::mixer(const std::string& name, uint8_t rgb[3]) {
         for (int x = 0; x < square.w; x += step) {
             float c[3];
             fromHsv(m.hue, float(x) / float(square.w - step), 1 - float(y) / float(square.h - step), c);
-            painter_.fill(UiRect{square.x + x, square.y + y, step, step}.cut(square), packColor(c[0], c[1], c[2], 1));
+            painter_.fill(UiRect{square.x + x, square.y + y, step, step}.cut(square), uiColor(c[0], c[1], c[2], 1));
         }
     for (int y = 0; y < rainbow.h; y += step) {
         float c[3];
         fromHsv(float(y) / float(rainbow.h), 1, 1, c);
-        painter_.fill({rainbow.x, rainbow.y + y, rainbow.w, step}, packColor(c[0], c[1], c[2], 1));
+        painter_.fill({rainbow.x, rainbow.y + y, rainbow.w, step}, uiColor(c[0], c[1], c[2], 1));
     }
     const UiTouch s = control(idOf("square"), square, UiPointer::Arrow, false);
     if (s.held || s.released) {

@@ -1,5 +1,5 @@
 // =============================================================================
-//  sketch.cpp — lines and simple shapes over the 3D view (see sketch.h)
+//  sketch.cpp — lines and simple shapes at any angle (see sketch.h)
 // =============================================================================
 #include "sketch.h"
 
@@ -21,11 +21,11 @@ void Sketch::begin(float pixelsPerPoint) {
 // Texture -1 stands for plain white. That's what every line has, so that only its color
 // counts.
 // -----------------------------------------------------------------------------
-void Sketch::flush(Renderer& renderer, int white) {
-    renderer.begin2D();
+void Sketch::flush(UiCanvas& canvas, int white) {
+    canvas.begin();
     for (const Batch& b : batches_)
-        if (b.smooth < 0) renderer.draw2D(white, BlendMode::Alpha, b.corners.data(), uint32_t(b.corners.size()));
-        else renderer.draw2D(b.texture, BlendMode::Alpha, b.corners.data(), uint32_t(b.corners.size()), b.smooth != 0);
+        if (b.smooth < 0) canvas.draw(white, b.corners.data(), uint32_t(b.corners.size()), UiPixels::AsMade);
+        else canvas.draw(b.texture, b.corners.data(), uint32_t(b.corners.size()), b.smooth ? UiPixels::Smooth : UiPixels::Hard);
 }
 
 // -----------------------------------------------------------------------------
@@ -69,13 +69,13 @@ void Sketch::polygon(std::vector<Corner> c, int texture, int smooth, uint32_t co
     }
     if (c.size() < 3) return;
     if (batches_.empty() || batches_.back().texture != texture || batches_.back().smooth != smooth) batches_.push_back({texture, smooth, {}});
-    std::vector<FxVertex>& out = batches_.back().corners;
+    std::vector<UiCorner>& out = batches_.back().corners;
     const auto put = [&](const Corner& p) {
-        FxVertex v{};
-        v.pos[0] = p.at.x * scale_;
-        v.pos[1] = p.at.y * scale_;
-        v.uv[0] = p.uv.x;
-        v.uv[1] = p.uv.y;
+        UiCorner v{};
+        v.x = p.at.x * scale_;
+        v.y = p.at.y * scale_;
+        v.u = p.uv.x;
+        v.v = p.uv.y;
         v.color = (color & 0xFFFFFFu) | uint32_t(float(color >> 24) * p.alpha + 0.5f) << 24;
         out.push_back(v);
     };

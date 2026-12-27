@@ -3,7 +3,7 @@
 // =============================================================================
 #include "skin.h"
 
-#include "engine/png.h"
+#include "png.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -31,7 +31,7 @@ std::string uiFile(const std::string& name) {
 // -----------------------------------------------------------------------------
 // readPicture: loads one PNG file of assets/ui/
 // -----------------------------------------------------------------------------
-bool readPicture(const std::string& name, PngImage& out, std::string& error) {
+bool readPicture(const std::string& name, uipng::PngImage& out, std::string& error) {
     const std::string path = uiFile(name);
     std::ifstream f(path, std::ios::binary);
     if (!f) {
@@ -39,7 +39,7 @@ bool readPicture(const std::string& name, PngImage& out, std::string& error) {
         return false;
     }
     const std::vector<char> data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    if (!decodePng(reinterpret_cast<const uint8_t*>(data.data()), data.size(), out, error)) {
+    if (!uipng::decodePng(reinterpret_cast<const uint8_t*>(data.data()), data.size(), out, error)) {
         error = path + ": " + error;
         return false;
     }
@@ -96,9 +96,9 @@ uint32_t uiNextLetter(const std::string& s, size_t& at) {
 // 3. Read ui.def, line by line.
 // Everything goes into a new skin first. If a file is broken, the old one stays.
 // -----------------------------------------------------------------------------
-bool UiSkin::load(Renderer& renderer, std::string& error) {
+bool UiSkin::load(UiCanvas& canvas, std::string& error) {
     UiSkin fresh;
-    PngImage pics[4];
+    uipng::PngImage pics[4];
     const char* const names[4] = {"skin.png", "icons.png", "font.png", "font_bold.png"};
     int top[4];
     for (int i = 0; i < 4; ++i) {
@@ -117,7 +117,7 @@ bool UiSkin::load(Renderer& renderer, std::string& error) {
             }
 
     for (int bold = 0; bold < 2; ++bold) {
-        const PngImage& font = pics[2 + bold];
+        const uipng::PngImage& font = pics[2 + bold];
         const int cell = font.w / 16;
         for (int c = 32; c < 256; ++c) {
             const int x0 = (c - 32) % 16 * cell, y0 = (c - 32) / 16 * LINE;
@@ -170,7 +170,7 @@ bool UiSkin::load(Renderer& renderer, std::string& error) {
         } else if (kind == "color") {
             int r = 0, g = 0, b = 0;
             in >> r >> g >> b;
-            fresh.colors_[name] = packColor(float(r) / 255.0f, float(g) / 255.0f, float(b) / 255.0f, 1.0f);
+            fresh.colors_[name] = uiColor(float(r) / 255.0f, float(g) / 255.0f, float(b) / 255.0f, 1.0f);
         } else {
             fits = false;
         }
@@ -182,8 +182,8 @@ bool UiSkin::load(Renderer& renderer, std::string& error) {
 
     const std::vector<std::vector<uint32_t>> levels{fresh.atlas_};
     fresh.texture_ = texture_;
-    if (texture_ < 0) fresh.texture_ = renderer.createTexture(fresh.atlasW_, fresh.atlasH_, levels, TEX_CLAMP | TEX_ALWAYS_NEAREST);
-    else renderer.updateTexture(texture_, fresh.atlasW_, fresh.atlasH_, levels);
+    if (texture_ < 0) fresh.texture_ = canvas.createTexture(fresh.atlasW_, fresh.atlasH_, levels, true);
+    else canvas.updateTexture(texture_, fresh.atlasW_, fresh.atlasH_, levels);
     *this = fresh;
     return true;
 }
@@ -259,10 +259,10 @@ void UiPainter::begin(const UiSkin& skin, int scale) {
 // -----------------------------------------------------------------------------
 // flush: draws everything, from the bottom layer to the top one
 // -----------------------------------------------------------------------------
-void UiPainter::flush(Renderer& renderer, size_t from, size_t to) {
-    renderer.begin2D();
+void UiPainter::flush(UiCanvas& canvas, size_t from, size_t to) {
+    canvas.begin();
     for (size_t i = from; i < std::min(to, layers_.size()); ++i)
-        for (const Batch& b : layers_[i]) renderer.draw2D(b.texture, BlendMode::Alpha, b.corners.data(), uint32_t(b.corners.size()));
+        for (const Batch& b : layers_[i]) canvas.draw(b.texture, b.corners.data(), uint32_t(b.corners.size()), UiPixels::AsMade);
 }
 
 // -----------------------------------------------------------------------------
@@ -297,13 +297,13 @@ void UiPainter::quad(int texture, const UiRect& r, float u0, float v0, float u1,
     const float cv0 = v0 + dv * float(c.y - r.y), cv1 = v0 + dv * float(c.bottom() - r.y);
     std::vector<Batch>& batches = layers_[size_t(layer_)];
     if (batches.empty() || batches.back().texture != texture) batches.push_back({texture, {}});
-    std::vector<FxVertex>& v = batches.back().corners;
+    std::vector<UiCorner>& v = batches.back().corners;
     const auto corner = [&](int x, int y, float u, float w) {
-        FxVertex q{};
-        q.pos[0] = float(x * scale_);
-        q.pos[1] = float(y * scale_);
-        q.uv[0] = u;
-        q.uv[1] = w;
+        UiCorner q{};
+        q.x = float(x * scale_);
+        q.y = float(y * scale_);
+        q.u = u;
+        q.v = w;
         q.color = color;
         v.push_back(q);
     };
@@ -417,6 +417,6 @@ void UiPainter::textCut(int x, int y, int width, const std::string& s, uint32_t 
 }
 
 // -----------------------------------------------------------------------------
-// picture: draws a whole texture of the renderer
+// picture: draws a whole texture of the canvas
 // -----------------------------------------------------------------------------
 void UiPainter::picture(const UiRect& r, int texture, uint32_t tint) { quad(texture, r, 0, 0, 1, 1, tint); }

@@ -3,6 +3,9 @@
 // =============================================================================
 #include "ui.h"
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -10,10 +13,10 @@
 // -----------------------------------------------------------------------------
 // init, shutdown: loads the pictures, and gives the mouse pointers back
 // -----------------------------------------------------------------------------
-bool Ui::init(Renderer& renderer, GLFWwindow* window, std::string& error) {
-    renderer_ = &renderer;
+bool Ui::init(UiCanvas& canvas, GLFWwindow* window, std::string& error) {
+    canvas_ = &canvas;
     window_ = window;
-    return skin_.load(renderer, error);
+    return skin_.load(canvas, error);
 }
 
 void Ui::shutdown() {
@@ -29,7 +32,7 @@ void Ui::shutdown() {
 // Setting pointerScale_ to 0 has the mouse pointers made again too.
 // -----------------------------------------------------------------------------
 bool Ui::reloadSkin(std::string& error) {
-    if (!skin_.load(*renderer_, error)) return false;
+    if (!skin_.load(*canvas_, error)) return false;
     pointerScale_ = 0;
     return true;
 }
@@ -65,6 +68,39 @@ void Ui::makePointers() {
     }
     pointerScale_ = scale_;
     pointerShown_ = UiPointer::Count;
+}
+
+// -----------------------------------------------------------------------------
+// listen: gets the mouse and the keyboard straight from the window
+//
+// Why it's a choice: a program with controls of its own, like a game, wants to look at a
+// key first. It calls the on... functions itself.
+//
+// How: GLFW calls these small functions, and they find us in the "user pointer" of the
+// window. So the program can't use that for something else.
+// -----------------------------------------------------------------------------
+void Ui::listen() {
+    static const auto to = [](GLFWwindow* w) { return static_cast<Ui*>(glfwGetWindowUserPointer(w)); };
+    listens_ = true;
+    glfwSetWindowUserPointer(window_, this);
+    glfwSetKeyCallback(window_, [](GLFWwindow* w, int key, int, int action, int mods) { to(w)->onKey(key, action, mods); });
+    glfwSetCharCallback(window_, [](GLFWwindow* w, unsigned letter) { to(w)->onLetter(letter); });
+    glfwSetMouseButtonCallback(window_, [](GLFWwindow* w, int b, int action, int) { to(w)->onMouseButton(b, action == GLFW_PRESS); });
+    glfwSetScrollCallback(window_, [](GLFWwindow* w, double, double y) { to(w)->onScroll(y); });
+    glfwSetWindowFocusCallback(window_, [](GLFWwindow* w, int on) { if (!on) to(w)->onFocusLost(); });
+}
+
+// -----------------------------------------------------------------------------
+// lookAtMouse: where is the mouse now?
+//
+// The window and the picture can have different sizes (Retina displays).
+// -----------------------------------------------------------------------------
+void Ui::lookAtMouse() {
+    double x = 0, y = 0;
+    int w = 1, h = 1;
+    glfwGetCursorPos(window_, &x, &y);
+    glfwGetWindowSize(window_, &w, &h);
+    onMouseMove(x * canvas_->widthOf(window_) / std::max(1, w), y * canvas_->heightOf(window_) / std::max(1, h));
 }
 
 // -----------------------------------------------------------------------------
@@ -114,6 +150,12 @@ void Ui::onMouseMove(double x, double y) { realX_ = x; realY_ = y; }
 void Ui::onScroll(double lines) { wheelNext_ += float(lines); }
 
 // -----------------------------------------------------------------------------
+// ctrl, shift: is this key held down? (On a Mac, Cmd counts as Ctrl.)
+// -----------------------------------------------------------------------------
+bool Ui::ctrl() const { return (mods_ & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER)) != 0; }
+bool Ui::shift() const { return (mods_ & GLFW_MOD_SHIFT) != 0; }
+
+// -----------------------------------------------------------------------------
 // onFocusLost: somebody switched to another program
 //
 // Why: we aren't told about anything that is let go over there. So let go of
@@ -158,7 +200,7 @@ int Ui::scaleOfScreen() const {
             if (across <= 0 || down <= 0 || across * down <= most) continue;
             most = across * down;
             // (On a Retina display, the picture has more pixels than the window says.)
-            const float real = std::max(1.0f, float(renderer_->widthOf(window_)) / float(std::max(1, ww)));
+            const float real = std::max(1.0f, float(canvas_->widthOf(window_)) / float(std::max(1, ww)));
             w = int(float(mode->width) * real);
             h = int(float(mode->height) * real);
         }
@@ -183,7 +225,8 @@ int Ui::scaleOfScreen() const {
 void Ui::beginFrame(float dt) {
     dt_ = dt;
     time_ += dt;
-    const int realW = int(renderer_->widthOf(window_)), realH = int(renderer_->heightOf(window_));
+    if (listens_) lookAtMouse();
+    const int realW = int(canvas_->widthOf(window_)), realH = int(canvas_->heightOf(window_));
     if (time_ >= screenCheck_ && !down_[0]) {  // (not in the middle of a drag)
         screenScale_ = scaleOfScreen();
         screenCheck_ = time_ + 0.25;
@@ -755,7 +798,7 @@ bool Ui::beginPopupId(UiId id, int width) {
         if (p.side == Side::Right && takeKey(GLFW_KEY_LEFT)) p.seen = false;  // back to the menu before
     }
     if (dialog) {
-        painter_.fill(screen(), packColor(0.1f, 0.07f, 0.08f, 0.55f));
+        painter_.fill(screen(), uiColor(0.1f, 0.07f, 0.08f, 0.55f));
         return true;  // beginDialog draws the box
     }
     painter_.piece("popup", {x, y, w, h});

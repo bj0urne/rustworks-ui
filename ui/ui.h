@@ -37,6 +37,8 @@
 #include <unordered_map>
 #include <vector>
 
+struct GLFWcursor;
+
 using UiId = uint32_t;
 
 // -----------------------------------------------------------------------------
@@ -127,12 +129,15 @@ void toHsv(const float c[3], float& h, float& s, float& v);
 // -----------------------------------------------------------------------------
 class Ui {
 public:
-    bool init(Renderer& renderer, GLFWwindow* window, std::string& error);
+    bool init(UiCanvas& canvas, GLFWwindow* window, std::string& error);
     void shutdown();
     // Reads the files of assets/ui/ again.
     bool reloadSkin(std::string& error);
 
     // ---- What the person does ------------------------------------------------
+    // The easy way: listen() once after init(), and all of it comes from the window.
+    // Or call the functions below it yourself, if your program needs keys of its own.
+    void listen();
     void onKey(int key, int action, int mods);
     void onLetter(uint32_t letter);
     void onMouseButton(int button, bool down);
@@ -143,11 +148,11 @@ public:
     // ---- The frame -------------------------------------------------------------
     void beginFrame(float dt);
     void endFrame();
-    void draw() { painter_.flush(*renderer_); }
+    void draw() { painter_.flush(*canvas_); }
     // Or in two steps, if something else has to go in between: first all controls, and
     // then the menus, dialogs and tooltips.
-    void drawBelow() { painter_.flush(*renderer_, 0, 1); }
-    void drawAbove() { painter_.flush(*renderer_, 1); }
+    void drawBelow() { painter_.flush(*canvas_, 0, 1); }
+    void drawAbove() { painter_.flush(*canvas_, 1); }
 
     // How many real pixels a big pixel has. 0 = as fits the screen best. The size of
     // the window doesn't matter: a bigger one has room for more, not bigger buttons.
@@ -161,8 +166,8 @@ public:
     UiRect screen() const { return {0, 0, width_, height_}; }
     int mouseX() const { return mouseX_; }
     int mouseY() const { return mouseY_; }
-    bool ctrl() const { return (mods_ & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER)) != 0; }
-    bool shift() const { return (mods_ & GLFW_MOD_SHIFT) != 0; }
+    bool ctrl() const;
+    bool shift() const;
 
     // ---- Where the controls go -------------------------------------------------
     // An area: controls are placed in it from top to bottom, and it scrolls if
@@ -371,13 +376,15 @@ private:
     bool editLine(UiId id, const UiRect& r, std::string& text, const UiTouch& t);
     bool numberField(UiId id, const UiRect& r, float& value, const UiNumber& how);
 
-    Renderer* renderer_ = nullptr;
+    UiCanvas* canvas_ = nullptr;
     GLFWwindow* window_ = nullptr;
     UiSkin skin_;
     UiPainter painter_;
     GLFWcursor* pointers_[int(UiPointer::Count)] = {};
     int pointerScale_ = 0;
     void makePointers();
+    bool listens_ = false;
+    void lookAtMouse();
     UiPointer pointer_ = UiPointer::Arrow, pointerShown_ = UiPointer::Count;
 
     int wantScale_ = 0, screenScale_ = 1, testScreenW_ = 0, testScreenH_ = 0;

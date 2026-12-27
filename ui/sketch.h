@@ -1,18 +1,18 @@
 // =============================================================================
-//  sketch.h — lines and simple shapes over the 3D view
+//  sketch.h — lines and simple shapes at any angle
 // =============================================================================
 //
 //  The rest of our interface (skin.h) is made of big pixels: every button lies on a
-//  coarse grid. A line that follows the edge of a wall can't do that. It has to go
+//  coarse grid. A line in a drawing can't do that. It has to go
 //  anywhere, and at any angle. So there's a second, much smaller painter for those,
 //  which works in real pixels and has smooth edges.
 //
-//  It's used for the arrows of the Move tool, the outlines of walls, the wires of
-//  signals, and for the picture on the canvas of the texture editor.
+//  The Rustworks Editor uses it for the arrows of its Move tool, the outlines of walls, the
+//  wires of signals, and the picture in the texture editor.
 // =============================================================================
 #pragma once
 
-#include "engine/renderer.h"
+#include "canvas.h"
 
 #include <cstdint>
 #include <vector>
@@ -41,7 +41,7 @@ constexpr uint32_t rgba(int r, int g, int b, int a) {
 class Sketch {
 public:
     void begin(float pixelsPerPoint);
-    void flush(Renderer& renderer, int white);  // `white`: a texture that's only white
+    void flush(UiCanvas& canvas, int white);  // `white`: a texture that's only white
 
     // Nothing is drawn outside of this rectangle.
     void setClip(Point from, Point to);
@@ -55,7 +55,7 @@ public:
     void frame(Point from, Point to, uint32_t color, float width = 1);
     void disc(Point middle, float radius, uint32_t color);          // filled
     void ring(Point middle, float radius, uint32_t color, float width = 1);
-    // A picture of the renderer. `smooth`: blurs its pixels into each other instead of
+    // A texture of the canvas. `smooth`: blurs its pixels into each other instead of
     // showing them as squares.
     void picture(Point from, Point to, int texture, bool smooth, uint32_t tint = 0xFFFFFFFFu, Point uv0 = {0, 0}, Point uv1 = {1, 1});
 
@@ -67,7 +67,7 @@ private:
     struct Batch {
         int texture;
         int smooth;  // 0 = hard pixels, 1 = smooth, -1 = it doesn't matter
-        std::vector<FxVertex> corners;
+        std::vector<UiCorner> corners;
     };
     std::vector<Batch> batches_;
     float scale_ = 1;

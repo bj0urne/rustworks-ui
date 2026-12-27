@@ -1,8 +1,8 @@
 // =============================================================================
-//  testpage.h — a page with every control of our user interface on it
+//  testpage.h — a page with every control of the interface on it
 // =============================================================================
 //
-//      rustworks --ui-test
+//  The program rustworks_ui_demo shows it (examples/demo.cpp), and any other program can too.
 //
 //  Nothing on it does any harm: it's there to click around, and to see at once what
 //  a repainted button looks like (F5 reads the pictures again).
@@ -21,9 +21,15 @@
 // =============================================================================
 #pragma once
 
-#include "engine/renderer.h"
+#include "canvas.h"
 
+#include <functional>
 #include <string>
 
-// Shows the page until the window is closed. Returns the program's exit code.
-int runUiTestPage(GLFWwindow* window, Renderer& renderer, const std::string& script);
+// UiShow: puts one picture on the screen. It gets everything ready, calls `draw`, and shows
+// the result. If `shot` isn't empty, it also saves the picture there, as a PNG.
+using UiShow = std::function<void(const std::function<void()>& draw, const std::string& shot)>;
+
+// Shows the page until the window is closed. Returns the program's exit code. It uses the
+// PNG files in `pictureFolder` as examples of textures.
+int runUiTestPage(GLFWwindow* window, UiCanvas& canvas, const std::string& script, const std::string& pictureFolder, const UiShow& show);

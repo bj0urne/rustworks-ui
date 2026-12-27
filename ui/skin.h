@@ -2,7 +2,7 @@
 //  skin.h — what our own user interface looks like, and drawing it
 // =============================================================================
 //
-//  Rustworks has a user interface of its own. It's made of three layers:
+//  The interface is made of three layers, and a canvas that it draws on (canvas.h):
 //
 //    skin.*      the pictures (letters, icons, buttons) and drawing them    <- here
 //    ui.*        the controls: what a button or a list does
@@ -17,7 +17,7 @@
 // =============================================================================
 #pragma once
 
-#include "engine/renderer.h"
+#include "canvas.h"
 
 #include <cstdint>
 #include <string>
@@ -51,7 +51,7 @@ class UiSkin {
 public:
     // Reads assets/ui/. Calling it again reads the files again (after you have
     // repainted them). False means that something is wrong, and `error` says what.
-    bool load(Renderer& renderer, std::string& error);
+    bool load(UiCanvas& canvas, std::string& error);
 
     // A piece of the skin: where it is, and how much of each side is border.
     struct Piece {
@@ -108,7 +108,7 @@ uint32_t uiNextLetter(const std::string& s, size_t& at);
 class UiPainter {
 public:
     void begin(const UiSkin& skin, int scale);
-    void flush(Renderer& renderer, size_t from = 0, size_t to = 1000);  // which layers
+    void flush(UiCanvas& canvas, size_t from = 0, size_t to = 1000);  // which layers
 
     void setLayer(int layer);
     int layer() const { return layer_; }
@@ -129,14 +129,14 @@ public:
     int text(int x, int y, const std::string& s, uint32_t color, bool bold = false);
     // The same, but with "..." at the end if it's wider than `width`.
     void textCut(int x, int y, int width, const std::string& s, uint32_t color, bool bold = false);
-    // Any texture of the renderer, for example one of the level.
+    // Any texture of the canvas, for example one that the program has made.
     void picture(const UiRect& r, int texture, uint32_t tint = 0xFFFFFFFFu);
 
 private:
     // Triangles that use the same texture, one after the other.
     struct Batch {
         int texture;
-        std::vector<FxVertex> corners;
+        std::vector<UiCorner> corners;
     };
     const UiSkin* skin_ = nullptr;
     int scale_ = 1, layer_ = 0;
